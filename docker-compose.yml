@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  #--- Servicio de PHP (Tu app) ---
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: oculux_app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+    networks:
+      - oculux-network
+
+  #--- Servicio de Base de Datos (MariaDB) ---
+  db:
+    image: mysql:5.7 # <-- CAMBIA A ESTO # Una versión compatible con Laravel 5.7
+    container_name: oculux_db
+    restart: unless-stopped
+    ports:
+      - "3307:3306" # Expone la DB en el puerto 3307 de tu PC
+    environment:
+      MYSQL_DATABASE: homestead
+      MYSQL_USER: homestead
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: root_secret
+    volumes:
+      - ./docker/data:/var/lib/mysql # Guarda los datos de la DB aquí
+    networks:
+      - oculux-network
+
+  #--- Servicio de Servidor Web (Nginx) ---
+  nginx:
+    image: nginx:alpine
+    container_name: oculux_nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80" # Accedes al proyecto desde http://localhost:8000
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - oculux-network
+
+#--- Red para que se comuniquen entre ellos ---
+networks:
+  oculux-network:
+    driver: bridge
